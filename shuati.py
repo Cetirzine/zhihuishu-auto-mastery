@@ -15,6 +15,7 @@ import argparse
 import asyncio
 import json
 import re
+import sys
 import time
 from collections import deque
 from pathlib import Path
@@ -46,7 +47,12 @@ LOG_BUFFER = deque(maxlen=600)
 
 def log(msg: str):
     line = f"[{time.strftime('%m-%d %H:%M:%S')}] {msg}"
-    print(line, flush=True)
+    try:
+        print(line, flush=True)
+    except UnicodeEncodeError:
+        # 旧版 Windows 控制台/重定向输出使用 GBK，无法编码 emoji，降级为占位符
+        enc = getattr(sys.stdout, "encoding", None) or "gbk"
+        print(line.encode(enc, errors="replace").decode(enc, errors="replace"), flush=True)
     LOG_BUFFER.append(line)
     with open(LOGFILE, "a", encoding="utf-8") as f:
         f.write(line + "\n")
